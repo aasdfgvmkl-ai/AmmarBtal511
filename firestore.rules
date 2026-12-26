@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function member(rid) { return signedIn() && exists(/databases/$(database)/documents/rooms/$(rid)/members/$(request.auth.uid)); }
+    function ownerOf(rid) { return signedIn() && get(/databases/$(database)/documents/rooms/$(rid)).data.owner == request.auth.uid; }
+
+    match /users/{uid} { allow read, write: if signedIn() && request.auth.uid == uid; }
+
+    // الدعوة تُقرأ فقط لمن يعرف رمزها (لا يمكن سرد الدعوات)
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && ownerOf(request.resource.data.rid);
+      allow delete: if signedIn() && ownerOf(resource.data.rid);
+    }
+
+    match /rooms/{rid} {
+      allow read: if member(rid) || (signedIn() && resource.data.owner == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+      allow update: if ownerOf(rid) && request.resource.data.owner == resource.data.owner;
+
+      match /members/{uid} {
+        allow read: if member(rid) || (signedIn() && request.auth.uid == uid);
+        allow create: if signedIn() && request.auth.uid == uid && (ownerOf(rid) ||
+          get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.rid == rid);
+        allow update: if signedIn() && request.auth.uid == uid;
+        allow delete: if signedIn() && (request.auth.uid == uid || ownerOf(rid));
+      }
+      match /messages/{id} {
+        allow read: if member(rid);
+        allow create: if member(rid) && request.resource.data.uid == request.auth.uid && request.resource.data.text.size() <= 300;
+      }
+      match /events/{id} {
+        allow read: if member(rid);
+        allow create: if member(rid) && request.resource.data.uid == request.auth.uid && request.resource.data.text.size() <= 200;
+      }
+      match /signals/{id} {
+        allow create: if member(rid) && request.resource.data.from == request.auth.uid;
+        allow read, delete: if member(rid) && resource.data.to == request.auth.uid;
+      }
+    }
+  }
+}

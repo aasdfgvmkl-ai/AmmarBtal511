@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d130e">
+<title>خط المواجهة AR</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon.svg">
+<link rel="apple-touch-icon" href="img/icon.svg">
+</head>
+<body>
+<div id="backdrop"><canvas id="fx"></canvas></div>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="gl"></canvas>
+<canvas id="over"></canvas>
+
+<main id="ui">
+<section class="screen" id="s-home">
+  <h1 data-t="title"></h1>
+  <p class="sub" data-t="tagline"></p>
+  <div class="stage" id="stage-home"></div>
+  <div class="grid">
+    <button class="btn main wide" data-act="solo" data-t="start"></button>
+    <button class="btn main wide" data-go="rooms" data-t="friend"></button>
+    <button class="btn" data-act="create" data-t="create"></button>
+    <button class="btn" data-go="rooms" data-t="join"></button>
+    <button class="btn" data-go="chars" data-t="chooseChar"></button>
+    <button class="btn" data-go="gear" data-t="chooseGear"></button>
+    <button class="btn wide ghost" data-go="settings" data-t="settings"></button>
+  </div>
+</section>
+
+<section class="screen" id="s-rooms">
+  <h2 data-t="rooms"></h2>
+  <label><span data-t="yourName"></span><input class="name" maxlength="14" autocomplete="off"></label>
+  <div class="card">
+    <label><span data-t="passOpt"></span><input id="pw-new" maxlength="20" autocomplete="off"></label>
+    <button class="btn main" data-act="create" data-t="create"></button>
+  </div>
+  <div class="card">
+    <label><span data-t="roomNo"></span><input id="code" dir="ltr" maxlength="8" autocomplete="off" autocapitalize="characters"></label>
+    <label><span data-t="passIf"></span><input id="pw-join" maxlength="20" autocomplete="off"></label>
+    <button class="btn main" data-act="join" data-t="join"></button>
+  </div>
+  <p class="msg" id="rooms-msg"></p>
+  <button class="btn ghost" data-go="home" data-t="back"></button>
+</section>
+
+<section class="screen" id="s-chars">
+  <h2 data-t="chooseChar"></h2>
+  <div class="stage big" id="stage-chars"></div>
+  <p class="tiny" data-t="dragRotate"></p>
+  <div class="chips" id="views">
+    <button data-view="0" data-t="front"></button><button data-view="180" data-t="rear"></button>
+    <button data-view="90" data-t="right"></button><button data-view="-90" data-t="left"></button>
+  </div>
+  <div class="chips" id="anims">
+    <button data-anim="idle" data-t="idle"></button><button data-anim="walk" data-t="walk"></button><button data-anim="enter" data-t="enter"></button>
+  </div>
+  <div class="chips" id="char-list"></div>
+  <button class="btn main" data-act="done" data-t="done"></button>
+</section>
+
+<section class="screen" id="s-gear">
+  <h2 data-t="chooseGear"></h2>
+  <div class="stage big" id="stage-gear"></div>
+  <p class="tiny" data-t="dragRotate"></p>
+  <div class="chips" id="gun-list"></div>
+  <div class="chips" id="color-list"></div>
+  <div class="chips" id="skin-list"></div>
+  <button class="btn" data-act="testfx" data-t="testFx"></button>
+  <button class="btn main" data-act="done" data-t="done"></button>
+</section>
+
+<section class="screen" id="s-lobby">
+  <h2 data-t="room"></h2>
+  <div class="code" id="room-code" dir="ltr"></div>
+  <div class="card" id="invite">
+    <button class="btn wa" data-act="wa" data-t="whatsapp"></button>
+    <div class="row"><button class="btn" data-act="copy" data-t="copy"></button><button class="btn" data-act="share" data-t="share"></button></div>
+    <p class="tiny" data-t="comeBack"></p>
+  </div>
+  <div class="teams" id="teams"></div>
+  <div class="card" id="host-opts">
+    <div class="row"><label><span data-t="duration"></span><select id="dur"><option value="60">60</option><option value="90">90</option><option value="120">120</option></select></label>
+    <label><span data-t="rounds"></span><select id="rounds"><option value="1">1</option><option value="3">3</option><option value="5">5</option></select></label></div>
+  </div>
+  <p class="msg" id="lobby-msg"></p>
+  <div class="row"><button class="btn" data-go="chars" data-t="chooseChar"></button><button class="btn" data-go="gear" data-t="chooseGear"></button></div>
+  <button class="btn main" data-act="ready" id="b-ready" data-t="ready"></button>
+  <button class="btn main" data-act="start" id="b-start" data-t="startRound"></button>
+  <button class="btn ghost" data-act="leave" data-t="leave"></button>
+</section>
+
+<section class="screen" id="s-perm">
+  <div class="bigicon">📷</div>
+  <h2 data-t="camTitle"></h2>
+  <p data-t="camText"></p>
+  <p class="tiny" data-t="motionText"></p>
+  <button class="btn main" data-act="allow" data-t="allowCam"></button>
+  <button class="btn ghost" data-act="nocam" data-t="noCam"></button>
+  <button class="btn ghost" data-act="permback" data-t="back"></button>
+  <p class="msg" id="perm-msg"></p>
+</section>
+
+<section class="screen" id="s-settings">
+  <h2 data-t="settings"></h2>
+  <div class="card">
+    <label><span data-t="yourName"></span><input class="name" maxlength="14"></label>
+    <label><span data-t="volume"></span><input type="range" min="0" max="100" data-set="volume"></label>
+    <label class="check"><input type="checkbox" data-set="music"><span data-t="music"></span></label>
+    <label class="check"><input type="checkbox" data-set="sfx"><span data-t="sfx"></span></label>
+  </div>
+  <div class="card">
+    <label><span data-t="quality"></span><select data-set="quality"><option value="low" data-t="low"></option><option value="mid" data-t="mid"></option><option value="high" data-t="high"></option></select></label>
+    <label><span data-t="camera"></span><select data-set="facing"><option value="environment" data-t="rearCam"></option><option value="user" data-t="frontCam"></option></select></label>
+    <label><span data-t="language"></span><select data-set="lang"><option value="ar">العربية</option><option value="en">English</option></select></label>
+    <label><span data-t="orientation"></span><select data-set="orient"><option value="auto" data-t="auto"></option><option value="portrait" data-t="portrait"></option><option value="landscape" data-t="landscape"></option></select></label>
+    <label><span data-t="uiSize"></span><input type="range" min="85" max="130" data-set="uiSize"></label>
+  </div>
+  <div class="card">
+    <h3 data-t="privacy"></h3>
+    <p class="tiny" data-t="privacyText"></p>
+    <label class="check"><input type="checkbox" data-set="showDevice"><span data-t="showDevice"></span></label>
+    <button class="btn" data-act="wipe" data-t="wipe"></button>
+  </div>
+  <p class="msg" id="settings-msg"></p>
+  <button class="btn main" data-act="done" data-t="done"></button>
+</section>
+
+<section class="screen clear" id="s-game">
+  <header class="hud">
+    <div class="info"><b id="h-name"></b><span id="h-room"></span><span id="h-team"></span></div>
+    <div class="clock" id="h-clock">0</div>
+    <div class="info end"><b id="h-score">0</b><span id="h-round"></span></div>
+  </header>
+  <div class="board" id="h-board"></div>
+  <div class="cross"></div>
+  <div class="count" id="count"></div>
+  <div class="toast" id="toast"></div>
+  <nav class="bar">
+    <button data-go="settings" data-t="settings"></button>
+    <button data-act="pause" data-t="pause" id="b-pause"></button>
+    <button data-act="toroom" data-t="toRoom"></button>
+    <button data-act="hide" data-t="hideUi"></button>
+    <button data-act="center">🎯</button>
+  </nav>
+  <button class="unhide" data-act="hide" data-t="showUi"></button>
+  <button class="fire" id="b-fire" data-t="fire"></button>
+</section>
+
+<section class="screen" id="s-results">
+  <div class="bigicon" id="res-icon">🏆</div>
+  <h2 id="res-title"></h2>
+  <p id="res-sub"></p>
+  <div class="card" id="res-teams"></div>
+  <div class="card" id="res-players"></div>
+  <p class="msg" id="res-msg"></p>
+  <button class="btn main" data-act="again" id="b-again" data-t="again"></button>
+  <button class="btn" data-act="back-room" id="b-back" data-t="toRoom"></button>
+  <button class="btn ghost" data-act="leave" data-t="exit"></button>
+</section>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/models.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
